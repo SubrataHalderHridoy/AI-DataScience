@@ -1,0 +1,34 @@
+# yet another markup language
+
+flappybirdv0:
+  env_id: FlappyBird-v0
+  epsilon_init: 1.0
+  epsilon_min: 0.01
+  epsilon_decay: 0.9995
+  replay_memory_size: 100000
+  mini_batch_size: 64
+  network_sync_rate: 1000       # How many steps between target network synchronizations?
+  learning_starts: 1000         # Minimum number of experiences required before training starts.
+  alpha: 0.0005                 # Learning rate
+  gamma: 0.99                   # Discount factor
+  hidden_dim: 256
+  enable_double_dqn: true       # Keep Double DQN enabled (true).
+  reward_threshold: 1000
+
+
+
+
+
+
+
+# flappybirdv0:
+#   env_id: FlappyBird-v0
+#   epsilon_init: 1
+#   epsilon_min: 0.05
+#   epsilon_decay: 0.9995
+#   replay_memory_size: 100000
+#   mini_batch_size: 32
+#   network_sync_rate: 10
+#   alpha: 0.001
+#   gamma: 0.99
+#   reward_threshold: 1000
