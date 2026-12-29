@@ -1,0 +1,125 @@
+==============================================================================
+PAGE 1: Foundations of Artificial Intelligence & Machine Learning
+==============================================================================
+
+[1. AI vs. ML vs. Deep Learning]
+------------------------------
+Artificial Intelligence (AI) is the broad discipline of designing systems that perform tasks requiring human-like perception, reasoning, planning, or decision-making. Machine Learning (ML) is a subset of AI where systems learn patterns from historical data rather than relying purely on hard-coded rules. Deep Learning (DL) is a specialized branch of ML built on multi-layer neural networks capable of learning hierarchical representations directly from raw inputs such as images, audio, and text.
+
+In modern engineering workflows, classical ML remains the first choice for structured tabular datasets with limited rows, while deep learning dominates unstructured modalities (vision, speech, NLP) and multimodal foundation models.
+
+[2. Core Learning Paradigms]
+--------------------------
+Supervised Learning: Trains a model f_theta(x) -> y on labeled pairs (x, y) by minimizing an empirical risk objective. Examples include linear/logistic regression, gradient boosted trees, and CNN/Transformer classifiers.
+
+Unsupervised Learning: Discovers structure in unlabeled data X, including clustering (K-Means, DBSCAN), density estimation, and dimensionality reduction (PCA, UMAP).
+
+Self-Supervised Learning (SSL): Generates supervisory signals directly from data itself (masked token prediction, next-token prediction, contrastive objectives). This powers modern embeddings and LLMs.
+
+Reinforcement Learning (RL): An agent interacts with an environment across states s_t, actions a_t, rewards r_t, and next states s_{t+1} to maximize cumulative discounted return. Value-based methods (DQN, Double DQN), policy gradients (PPO, GRPO), and actor-critic methods are core families.
+
+[3. Data Hygiene, Splits & Leakage Prevention]
+--------------------------------------------
+Always separate train, validation, and test splits before fitting scalers, imputers, TF-IDF vectorizers, or feature selectors. Group splits by entity/user/document when samples are correlated to avoid optimistic evaluation.
+
+For RAG and document pipelines, deduplicate near-identical chunks, strip boilerplate headers/footers, normalize Unicode/UTF-8 encodings, and attach source/page/chunk metadata before indexing.
+
+
+==============================================================================
+PAGE 2: Classical ML, Optimization & Evaluation Metrics
+==============================================================================
+
+[1. Bias-Variance Tradeoff & Regularization]
+------------------------------------------
+Generalization error decomposes into bias (underfitting from overly restrictive assumptions), variance (overfitting to training noise), and irreducible Bayes noise. Regularization reduces variance or stabilizes ill-conditioned systems: L2 (Ridge) shrinks weights smoothly, L1 (Lasso) encourages sparsity, and Dropout acts as an ensemble regularizer in neural networks.
+
+Cross-validation (k-fold, stratified k-fold, time-series split) provides lower-variance estimates of out-of-sample performance than a single holdout split.
+
+[2. Gradient Descent & Modern Optimizers]
+---------------------------------------
+First-order optimization updates parameters along negative gradients of a loss L(theta). Stochastic Mini-Batch Gradient Descent balances compute efficiency and gradient noise.
+
+Adam and AdamW maintain first and second moment estimates of gradients. AdamW decouples weight decay from adaptive gradient scaling, making it the standard choice for Transformers.
+
+Learning rate schedules (cosine decay with linear warmup) prevent early divergence in large models and help settle into flatter minima.
+
+[3. Evaluation Metrics Beyond Accuracy]
+-------------------------------------
+Classification: Precision, Recall, F1-score, ROC-AUC, PR-AUC (crucial under class imbalance), and calibration metrics (ECE, Brier score).
+
+Regression: MAE (robust to outliers), MSE/RMSE (penalizes large errors), and R^2.
+
+Retrieval / RAG: Recall@k, MRR (Mean Reciprocal Rank), nDCG@k, context precision/faithfulness, and answer groundedness against citations.
+
+
+==============================================================================
+PAGE 3: Neural Networks, CNNs, Sequence Models & Transformers
+==============================================================================
+
+[1. Multi-Layer Perceptrons & Training Stability]
+-----------------------------------------------
+Dense layers alternate linear projections with non-linear activations (ReLU, GELU, SiLU). Residual skip connections allow gradients to flow across dozens or hundreds of layers without vanishing.
+
+Normalization layers (BatchNorm for CNNs; LayerNorm or RMSNorm for Transformers) stabilize activation scales across training steps.
+
+[2. Convolutional Neural Networks (CNNs)]
+---------------------------------------
+CNNs exploit spatial locality and translation equivariance via shared kernels, pooling, and strided convolutions. They remain strong, low-latency backbones for edge vision, inspection, and hybrid architectures.
+
+[3. RNNs, LSTMs & Sequence Modeling]
+----------------------------------
+Recurrent networks process tokens sequentially with hidden state h_t. Gated variants (LSTM, GRU) mitigate short-horizon vanishing gradients, though sequential recurrence limits parallel training on long contexts.
+
+[4. Self-Attention & Transformer Architecture]
+--------------------------------------------
+Scaled dot-product attention computes similarity between Queries (Q) and Keys (K) to aggregate Values (V), scaled by 1/sqrt(d_k). Multi-head attention captures diverse syntactic and semantic relations in parallel.
+
+Encoder-only models (BERT/bi-encoders) excel at representations and retrieval; encoder-decoder models (T5) suit conditional sequence transformation; decoder-only LLMs dominate autoregressive generation.
+
+
+==============================================================================
+PAGE 4: Fine-Tuning, Embeddings & Retrieval-Augmented Generation (RAG)
+==============================================================================
+
+[1. When to Use RAG vs. Fine-Tuning]
+----------------------------------
+Use RAG when knowledge changes frequently, must stay private, or requires verifiable citations from source files (PDFs, CSVs, TXT notes, databases).
+
+Use fine-tuning (LoRA/QLoRA, instruction tuning, preference alignment) when adapting output style, domain formatting, tool-use schemas, or specialized classification boundaries.
+
+In production, combining a well-tuned retriever with lightweight domain adaptation often outperforms either approach alone.
+
+[2. Chunking & Embedding Design]
+------------------------------
+Chunking balances semantic completeness against retrieval precision. Start with recursive structural splitting (headings, paragraphs, sentences) using moderate overlap so tables and definitions are not severed.
+
+Embeddings map text into dense vectors compared via cosine similarity or inner product. Ensure query and document embeddings use compatible models and instruction prefixes where required.
+
+[3. Hybrid Search, Reranking & Grounding]
+---------------------------------------
+Dense vector search captures paraphrases; sparse lexical retrieval (BM25) catches exact identifiers, error codes, and rare terms. Reciprocal Rank Fusion (RRF) merges ranked lists effectively.
+
+Cross-encoder rerankers refine top-k candidates before prompt assembly. System prompts should enforce context-only answering, explicit abstention when evidence is missing, and source attribution.
+
+
+==============================================================================
+PAGE 5: MLOps, Inference Engineering & Production Reliability
+==============================================================================
+
+[1. Reproducibility & Environment Discipline]
+-------------------------------------------
+Pin dependency versions, log random seeds, version datasets alongside code, and separate offline indexing jobs from online query APIs. Cache embeddings and vector indexes to avoid redundant compute.
+
+In Windows/Miniconda setups, keep environments lean, verify CUDA/driver compatibility before large model runs, and isolate heavy packages when troubleshooting.
+
+[2. Latency, Memory & Quantization]
+---------------------------------
+Inference bottlenecks are typically memory-bandwidth bound during token generation and compute bound during prompt prefill. Techniques include KV-cache reuse, continuous batching, flash attention, and weight quantization (FP16/BF16, INT8, INT4/AWQ/GPTQ).
+
+Track p50/p95/p99 latency, token throughput, cost per 1k requests, and GPU VRAM utilization.
+
+[3. Guardrails, Monitoring & Continuous Evaluation]
+-------------------------------------------------
+Monitor input drift, retrieval empty-hit rates, citation coverage, prompt injection attempts, and regression suites on golden Q&A sets.
+
+Treat AI systems as iterative software: measure first, change one component (chunker, retriever, prompt, or model) at a time, and archive every experiment.
