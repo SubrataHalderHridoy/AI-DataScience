@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Personal Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1 class="main-heading">AI Personal Assistant</h1>
+
+    <div class="container">
+        <h2>Ask Anything</h2>
+        <form id="askForm">
+            <input type="text" name="question" placeholder="Ask anything..." required>
+            <button type="submit">Ask</button>
+        </form>
+        <p id="ans-loading" style="display:none;">Processing...</p>
+        <p id="answer"></p>
+
+        <hr>
+
+        <h2>Summarize Email</h2>
+        <form id="emailForm">
+            <textarea name="email" placeholder="Paste your email here..." required></textarea>
+            <input type="text" name="instruction" placeholder="Optional instruction or question (e.g. ask a question, extract action items)">
+            <button type="submit">Summarize</button>
+        </form>
+        <p id="summary-loading" style="display:none;">Processing...</p>
+        <p id="summary"></p>
+
+        <hr>
+
+        <h2>Summarize PDF</h2>
+        <form id="pdfForm" enctype="multipart/form-data">
+            <label class="file-dropzone">
+                <input id="pdfFile" type="file" name="file" accept=".pdf,application/pdf" required>
+                <span class="file-btn">Choose File</span>
+                <span class="file-name" id="pdfFileName">No file chosen</span>
+                <button type="button" class="clear-btn" id="pdfClearBtn" title="Remove selected file" aria-label="Remove selected file" hidden>&times;</button>
+            </label>
+            <input type="text" name="instruction" placeholder="Optional instruction or question (e.g. ask about a formula, list key points)">
+            <button type="submit">Summarize PDF</button>
+        </form>
+        <p id="pdf-loading" style="display:none;">Processing...</p>
+        <p id="pdf-summary"></p>
+
+        <hr>
+
+        <h2>Summarize Image</h2>
+        <form id="imageForm" enctype="multipart/form-data">
+            <label class="file-dropzone">
+                <input id="imageFile" type="file" name="file" accept=".png,.jpg,.jpeg,.webp,image/*" required>
+                <span class="file-btn">Choose File</span>
+                <span class="file-name" id="imageFileName">No file chosen</span>
+                <button type="button" class="clear-btn" id="imageClearBtn" title="Remove selected file" aria-label="Remove selected file" hidden>&times;</button>
+            </label>
+            <input type="text" name="instruction" placeholder="Optional instruction (e.g. extract key points)">
+            <button type="submit">Summarize Image</button>
+        </form>
+        <p id="img-loading" style="display:none;">Processing...</p>
+        <p id="img-summary"></p>
+    </div>
+
+    <script>
+        async function postForm(url, formData, loadingId, outputId, extraNote = false) {
+            const loading = document.getElementById(loadingId);
+            const output = document.getElementById(outputId);
+
+            loading.style.display = "block";
+            output.innerText = "";
+
+            try {
+                const res = await fetch(url, {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (!res.ok || data.error) {
+                    output.innerText = data.error || "Request failed";
+                    return;
+                }
+
+                let text = data.response || "";
+                if (extraNote && data.truncated) {
+                    text += "\n\n(Note: Large PDF was sampled from the beginning and end.)";
+                }
+                output.innerText = text;
+            } catch (err) {
+                output.innerText = "Network error: " + err.message;
+            } finally {
+                loading.style.display = "none";
+            }
+        }
+
+        function bindFilePicker(inputId, labelId, clearBtnId, emptyText = "No file chosen") {
+            const input = document.getElementById(inputId);
+            const label = document.getElementById(labelId);
+            const clearBtn = document.getElementById(clearBtnId);
+            if (!input || !label) return;
+
+            const sync = () => {
+                const file = input.files?.[0];
+                const text = file ? `${file.name} file` : emptyText;
+                label.textContent = text;
+                label.title = text;
+                if (clearBtn) clearBtn.hidden = !file;
+            };
+
+            input.addEventListener("change", sync);
+
+            if (clearBtn) {
+                clearBtn.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    input.value = "";
+                    sync();
+                });
+            }
+
+            sync();
+            return sync;
+        }
+
+        bindFilePicker("pdfFile", "pdfFileName", "pdfClearBtn");
+        bindFilePicker("imageFile", "imageFileName", "imageClearBtn");
+
+        document.getElementById("askForm").onsubmit = async (e) => {
+            e.preventDefault();
+            await postForm("/ask", new FormData(e.target), "ans-loading", "answer");
+        };
+
+        document.getElementById("emailForm").onsubmit = async (e) => {
+            e.preventDefault();
+            await postForm("/summarize", new FormData(e.target), "summary-loading", "summary");
+        };
+
+        document.getElementById("pdfForm").onsubmit = async (e) => {
+            e.preventDefault();
+            await postForm("/summarize-pdf", new FormData(e.target), "pdf-loading", "pdf-summary", true);
+        };
+
+        document.getElementById("imageForm").onsubmit = async (e) => {
+            e.preventDefault();
+            await postForm("/summarize-image", new FormData(e.target), "img-loading", "img-summary");
+        };
+    </script>
+</body>
+</html>
+
+
+
