@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -16,7 +16,10 @@
             <button type="submit">Ask</button>
         </form>
         <p id="ans-loading" style="display:none;">Processing...</p>
-        <p id="answer"></p>
+        <div class="output-box" id="answer-box" hidden>
+            <div class="output-text" id="answer"></div>
+            <button type="button" class="output-delete-btn" data-target="answer-box" title="Clear output" aria-label="Clear output">&times;</button>
+        </div>
 
         <hr>
 
@@ -27,7 +30,10 @@
             <button type="submit">Summarize</button>
         </form>
         <p id="summary-loading" style="display:none;">Processing...</p>
-        <p id="summary"></p>
+        <div class="output-box" id="summary-box" hidden>
+            <div class="output-text" id="summary"></div>
+            <button type="button" class="output-delete-btn" data-target="summary-box" title="Clear output" aria-label="Clear output">&times;</button>
+        </div>
 
         <hr>
 
@@ -43,7 +49,10 @@
             <button type="submit">Summarize PDF</button>
         </form>
         <p id="pdf-loading" style="display:none;">Processing...</p>
-        <p id="pdf-summary"></p>
+        <div class="output-box" id="pdf-summary-box" hidden>
+            <div class="output-text" id="pdf-summary"></div>
+            <button type="button" class="output-delete-btn" data-target="pdf-summary-box" title="Clear output" aria-label="Clear output">&times;</button>
+        </div>
 
         <hr>
 
@@ -59,16 +68,40 @@
             <button type="submit">Summarize Image</button>
         </form>
         <p id="img-loading" style="display:none;">Processing...</p>
-        <p id="img-summary"></p>
+        <div class="output-box" id="img-summary-box" hidden>
+            <div class="output-text" id="img-summary"></div>
+            <button type="button" class="output-delete-btn" data-target="img-summary-box" title="Clear output" aria-label="Clear output">&times;</button>
+        </div>
     </div>
 
     <script>
-        async function postForm(url, formData, loadingId, outputId, extraNote = false) {
-            const loading = document.getElementById(loadingId);
+        function setOutput(boxId, outputId, text) {
+            const box = document.getElementById(boxId);
             const output = document.getElementById(outputId);
+            if (!box || !output) return;
+            output.textContent = text;
+            box.hidden = !text;
+        }
+
+        function clearOutput(boxId) {
+            const box = document.getElementById(boxId);
+            if (!box) return;
+            const output = box.querySelector(".output-text");
+            if (output) output.textContent = "";
+            box.hidden = true;
+        }
+
+        document.querySelectorAll(".output-delete-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                clearOutput(btn.dataset.target);
+            });
+        });
+
+        async function postForm(url, formData, loadingId, boxId, outputId, extraNote = false) {
+            const loading = document.getElementById(loadingId);
 
             loading.style.display = "block";
-            output.innerText = "";
+            clearOutput(boxId);
 
             try {
                 const res = await fetch(url, {
@@ -78,7 +111,7 @@
                 const data = await res.json();
 
                 if (!res.ok || data.error) {
-                    output.innerText = data.error || "Request failed";
+                    setOutput(boxId, outputId, data.error || "Request failed");
                     return;
                 }
 
@@ -86,9 +119,9 @@
                 if (extraNote && data.truncated) {
                     text += "\n\n(Note: Large PDF was sampled from the beginning and end.)";
                 }
-                output.innerText = text;
+                setOutput(boxId, outputId, text);
             } catch (err) {
-                output.innerText = "Network error: " + err.message;
+                setOutput(boxId, outputId, "Network error: " + err.message);
             } finally {
                 loading.style.display = "none";
             }
@@ -128,26 +161,23 @@
 
         document.getElementById("askForm").onsubmit = async (e) => {
             e.preventDefault();
-            await postForm("/ask", new FormData(e.target), "ans-loading", "answer");
+            await postForm("/ask", new FormData(e.target), "ans-loading", "answer-box", "answer");
         };
 
         document.getElementById("emailForm").onsubmit = async (e) => {
             e.preventDefault();
-            await postForm("/summarize", new FormData(e.target), "summary-loading", "summary");
+            await postForm("/summarize", new FormData(e.target), "summary-loading", "summary-box", "summary");
         };
 
         document.getElementById("pdfForm").onsubmit = async (e) => {
             e.preventDefault();
-            await postForm("/summarize-pdf", new FormData(e.target), "pdf-loading", "pdf-summary", true);
+            await postForm("/summarize-pdf", new FormData(e.target), "pdf-loading", "pdf-summary-box", "pdf-summary", true);
         };
 
         document.getElementById("imageForm").onsubmit = async (e) => {
             e.preventDefault();
-            await postForm("/summarize-image", new FormData(e.target), "img-loading", "img-summary");
+            await postForm("/summarize-image", new FormData(e.target), "img-loading", "img-summary-box", "img-summary");
         };
     </script>
 </body>
 </html>
-
-
-
